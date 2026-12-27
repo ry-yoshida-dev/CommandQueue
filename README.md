@@ -3,18 +3,19 @@
 ## Overview
 
 CommandQueue runs the heavy commands of one machine, such as test suites and trial runs, in priority order and within a
-shared memory limit. Put `command-queue run --` in front of a command: it waits until its turn has come and the memory
-it declares is free, then runs in place, with its own directory, environment, input, output and exit code. Terminals,
+shared memory limit. Put `command-queue run --` in front of a command: it waits until its turn has come and enough
+memory is free, then runs in place, with its own directory, environment, input, output and exit code. Terminals,
 scripts and AI agents of the same user share one queue. It works on macOS, Linux and Windows.
 
 | Priority | Starts |
 | --- | --- |
-| `urgent` | Before every other waiting command. Running commands are not interrupted. |
+| `first` | Before every other waiting command. Running commands are not interrupted. |
 | `normal` | In the order of submission (default). |
-| `background` | Only when no other command waits. |
+| `last` | Only when no other command waits. |
 
-The limit counts the memory commands declare, not what they use; a command that takes more than it declared gets a
-notice when it ends. A small command does not overtake a large one that waits for memory.
+A command is expected to take as much memory as its earlier runs in the same directory did. A new one is expected to take
+an eighth of the physical memory; give `--memory` if it takes far more. A small command does not overtake a large one of
+the same priority that waits for memory.
 
 ## Installation
 
@@ -26,10 +27,10 @@ uv tool install command-queue --index https://ry-yoshida-dev.github.io/python-in
 
 ```bash
 command-queue run -- uv run pytest -q
-command-queue run --priority background --memory 6G -- uv run python train.py
+command-queue run --priority last --memory 6G -- uv run python train.py
 
 command-queue list                       # running, waiting and finished commands with their peak memory
-command-queue prioritize 3f2a9c urgent   # move a waiting command to the front
+command-queue prioritize 3f2a9c first    # move a waiting command to the front
 command-queue cancel 3f2a9c              # drop a waiting command or end a running one
 ```
 

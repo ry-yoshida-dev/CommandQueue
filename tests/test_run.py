@@ -1,4 +1,5 @@
 import sys
+import time
 from pathlib import Path
 
 from queue_harness import QueueHarness
@@ -36,6 +37,21 @@ def test_reports_memory_above_the_declared(harness: QueueHarness) -> None:
     code: str = "import time; data = b'x' * (300 * 2**20); time.sleep(1.5)"
     result = harness.run("run", "--memory", "128M", "--", sys.executable, "-c", code)
     assert result.returncode == 0
-    assert "declare more with --memory" in result.stderr
+    assert "given with --memory" in result.stderr
     peak: int | None = harness.list_commands()[0].peak_memory_mb
     assert peak is not None and peak >= 300
+
+
+def test_expects_the_memory_of_earlier_runs(harness: QueueHarness) -> None:
+    arguments: tuple[str, ...] = ("run", "--", sys.executable, "-c", "data = b'x' * (150 * 2**20); input()")
+    for _ in range(2):
+        process = harness.launch(*arguments)
+        # Long enough for the server to measure it on every system.
+        time.sleep(1.5)
+        _ = process.communicate("\n", timeout=harness.TIMEOUT_SECONDS)
+        assert process.returncode == 0
+    assert [command.memory_mb for command in harness.list_commands()] == [256, 128]
+    assert harness.run("stop").returncode == 0
+    harness.wait_until(lambda: not harness.home.address_path.exists())
+    assert harness.run(*arguments, text="\n").returncode == 0
+    assert harness.list_commands()[0].memory_mb == 256

@@ -36,13 +36,11 @@ class CommandTable:
         str
             Text of several lines.
         """
-        declared_mb: int = sum(
+        taken_mb: int = sum(
             command.memory_mb for command in self._commands.commands if command.state is JobState.RUNNING
         )
-        declared: str = str(MemorySize(declared_mb)) if declared_mb else "0"
-        summary: str = (
-            f"Memory: {declared} of {MemorySize(self._commands.memory_capacity_mb)} declared by running commands"
-        )
+        taken: str = str(MemorySize(taken_mb)) if taken_mb else "0"
+        summary: str = f"Memory: {taken} of {MemorySize(self._commands.memory_capacity_mb)} held by running commands"
         rows: list[tuple[str, ...]] = [self.HEADERS, *(self._describe(command) for command in self._commands.commands)]
         widths: list[int] = [max(map(len, column)) for column in zip(*rows, strict=True)]
         lines: list[str] = [

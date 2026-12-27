@@ -1,8 +1,8 @@
-# Memory all running commands may declare together, in MB; null takes 60 % of the physical memory.
+# Memory all running commands may be expected to take together, in MB; null takes 60 % of the physical memory.
 memory_capacity_mb: null
-# Memory of a command that declares none, in MB.
-default_memory_mb: 2048
-# Commands that run at the same time at most, however little memory they declare.
+# Memory expected of a command that has not run before, in MB; null takes an eighth of the physical memory.
+default_memory_mb: null
+# Commands that run at the same time at most, however little memory they take.
 max_running_commands: 8
 # Days finished commands stay in the history.
 retention_days: 7

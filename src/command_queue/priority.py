@@ -4,11 +4,11 @@ from enum import Enum
 class Priority(Enum):
     """Which waiting commands start first; commands of the same priority start in the order they were submitted."""
 
-    URGENT = "urgent"
+    FIRST = "first"
     """Before every other waiting command; running commands are not interrupted."""
     NORMAL = "normal"
     """In submission order."""
-    BACKGROUND = "background"
+    LAST = "last"
     """Only once no other command waits."""
 
     @property
@@ -22,11 +22,11 @@ class Priority(Enum):
             Higher for commands that start earlier.
         """
         match self:
-            case Priority.URGENT:
+            case Priority.FIRST:
                 return 1
             case Priority.NORMAL:
                 return 0
-            case Priority.BACKGROUND:
+            case Priority.LAST:
                 return -1
 
     @classmethod

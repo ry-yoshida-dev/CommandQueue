@@ -108,18 +108,21 @@ class Application:
             epilog=f"Settings are read from {self._home.settings_path} when the server starts.",
         )
         actions = parser.add_subparsers(dest="action", required=True, metavar="ACTION")
-        priorities: str = "urgent: before all others; normal: in order; background: only when no other waits"
+        priorities: str = "first: before all others; normal: in order; last: only when no other waits"
 
         run: argparse.ArgumentParser = actions.add_parser(
             Action.RUN.value,
             help="run a command once its turn has come",
             usage="command-queue run [--priority PRIORITY] [--memory SIZE] -- COMMAND [ARGUMENT ...]",
             description="Wait for the turn of a command, then run it here. Its input, output and exit code are kept; "
-            + "notices go to standard error. A command that declares more memory than the limit runs alone.",
+            + "notices go to standard error. A command that takes more memory than the limit runs alone.",
         )
         _ = run.add_argument("--priority", type=Priority, default=Priority.NORMAL, help=priorities)
         _ = run.add_argument(
-            "--memory", type=self._parse_memory, metavar="SIZE", help="most memory it takes, e.g. 512M or 4G"
+            "--memory",
+            type=self._parse_memory,
+            metavar="SIZE",
+            help="memory it takes, e.g. 4G; by default as earlier runs",
         )
 
         list_parser: argparse.ArgumentParser = actions.add_parser(

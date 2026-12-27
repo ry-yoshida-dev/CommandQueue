@@ -50,7 +50,7 @@ class QueueClient:
         """
         Run a command once its turn has come; notices go to standard error.
 
-        A command started by another one of the queue runs at once: it is part of the memory that one declared, and
+        A command started by another one of the queue runs at once: it is part of the memory that one holds, and
         waiting for it could block both forever.
 
         Parameters
@@ -187,10 +187,12 @@ class QueueClient:
         )
         if channel.send(report):
             response: Response | None = self._receive(channel)
-            if isinstance(response, Finished) and response.peak_memory_mb > response.memory_mb:
+            # Without --memory, the next run of the command is expected to take what this one did.
+            is_memory_given: bool = request.memory_mb is not None
+            if is_memory_given and isinstance(response, Finished) and response.peak_memory_mb > response.memory_mb:
                 self._notify(
-                    f"the command took {MemorySize(response.peak_memory_mb)} but declared "
-                    + f"{MemorySize(response.memory_mb)}; declare more with --memory."
+                    f"the command took {MemorySize(response.peak_memory_mb)}, more than the "
+                    + f"{MemorySize(response.memory_mb)} given with --memory."
                 )
         return exit_code
 

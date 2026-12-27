@@ -16,9 +16,9 @@ class Settings:
     Parameters
     ----------
     memory_capacity_mb : int | None
-        Memory all running commands may declare together; a share of the physical memory when ``None``.
-    default_memory_mb : int
-        Memory of a command that declares none.
+        Memory all running commands may be expected to take together; a share of the physical memory when ``None``.
+    default_memory_mb : int | None
+        Memory expected of a command that has not run before; a share of the physical memory when ``None``.
     max_running_commands : int
         Commands that run at the same time at most.
     retention_days : int
@@ -32,10 +32,11 @@ class Settings:
         If a value is below 1.
     """
 
-    PHYSICAL_MEMORY_SHARE: ClassVar[float] = 0.6
+    CAPACITY_SHARE: ClassVar[float] = 0.6
+    DEFAULT_SHARE: ClassVar[float] = 0.125
 
     memory_capacity_mb: int | None
-    default_memory_mb: int
+    default_memory_mb: int | None
     max_running_commands: int
     retention_days: int
     idle_shutdown_seconds: int
@@ -84,7 +85,7 @@ class Settings:
 
     def resolve_memory_capacity_mb(self) -> int:
         """
-        Memory all running commands may declare together.
+        Memory all running commands may be expected to take together.
 
         Returns
         -------
@@ -93,4 +94,21 @@ class Settings:
         """
         if self.memory_capacity_mb is not None:
             return self.memory_capacity_mb
-        return int(psutil.virtual_memory().total / 2**20 * self.PHYSICAL_MEMORY_SHARE)
+        return self._share_physical_memory_mb(self.CAPACITY_SHARE)
+
+    def resolve_default_memory_mb(self) -> int:
+        """
+        Memory expected of a command that has not run before.
+
+        Returns
+        -------
+        int
+            The configured memory, or the share of the physical memory, in MB.
+        """
+        if self.default_memory_mb is not None:
+            return self.default_memory_mb
+        return self._share_physical_memory_mb(self.DEFAULT_SHARE)
+
+    @staticmethod
+    def _share_physical_memory_mb(share: float) -> int:
+        return int(psutil.virtual_memory().total / 2**20 * share)

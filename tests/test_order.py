@@ -1,15 +1,15 @@
 from queue_harness import QueueHarness
 
 
-def test_urgent_starts_first_and_background_last(harness: QueueHarness) -> None:
-    _ = harness.launch_blocker("first", "--memory", "256M")
-    harness.wait_until(lambda: harness.read_order() == ["first"])
-    for name in ("background", "normal", "urgent"):
+def test_first_and_last_enclose_normal(harness: QueueHarness) -> None:
+    _ = harness.launch_blocker("running", "--memory", "256M")
+    harness.wait_until(lambda: harness.read_order() == ["running"])
+    for name in ("last", "normal", "first"):
         _ = harness.launch_blocker(name, "--memory", "256M", "--priority", name)
         harness.wait_for_submission(name)
     harness.release()
     harness.wait_until(lambda: len(harness.read_order()) == 4)
-    assert harness.read_order() == ["first", "urgent", "normal", "background"]
+    assert harness.read_order() == ["running", "first", "normal", "last"]
 
 
 def test_shares_memory_but_never_exceeds_it(harness: QueueHarness) -> None:
@@ -48,7 +48,7 @@ def test_priority_of_a_waiting_command_can_change(harness: QueueHarness) -> None
         harness.wait_for_submission(name)
     third = harness.find("third")
     assert third is not None
-    assert harness.run("prioritize", third.job_id[:8], "urgent").returncode == 0
+    assert harness.run("prioritize", third.job_id[:8], "first").returncode == 0
     harness.release()
     harness.wait_until(lambda: len(harness.read_order()) == 3)
     assert harness.read_order() == ["first", "third", "second"]

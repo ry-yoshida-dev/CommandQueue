@@ -24,6 +24,7 @@ from .command_outcome import CommandOutcome
 from .command_payload import CommandPayload
 from .command_session import CommandSession
 from .command_task import CommandTask
+from .memory_estimator import MemoryEstimator
 
 
 class CommandBoard:
@@ -46,7 +47,7 @@ class CommandBoard:
         settings : Settings
             Limits of this machine.
         """
-        self._default_memory_mb: int = settings.default_memory_mb
+        self._estimator: MemoryEstimator = MemoryEstimator(settings.resolve_default_memory_mb())
         self._capacity_blocks: int = max(settings.resolve_memory_capacity_mb() // self.BLOCK_MB, 1)
         self._queue: JobQueue = JobQueue(
             store,
@@ -74,7 +75,13 @@ class CommandBoard:
         return not self._queue.list_jobs(JobQuery(states=self.UNFINISHED_STATES, limit=1))
 
     def start(self) -> None:
-        """Drop the commands an earlier server left unfinished, as their clients submit them again, and start."""
+        """Learn from earlier runs, drop the commands an earlier server left, as their clients submit them again, and start."""
+        for job in self._queue.list_jobs(JobQuery(states=frozenset({JobState.SUCCEEDED}))):
+            if job.result is not None:
+                self._estimator.learn(
+                    self._payload_serializer.decode(job.payload),
+                    self._outcome_serializer.decode(job.result).peak_memory_mb,
+                )
         for job in self._queue.list_jobs(JobQuery(states=self.UNFINISHED_STATES)):
             _ = self._queue.cancel(job.job_id)
         self._queue.start()
@@ -99,10 +106,9 @@ class CommandBoard:
         tuple[CommandSession, str]
             Session of the command, and the identifier of its job.
         """
-        # A command that declares more than there is runs alone.
-        blocks: int = min(
-            math.ceil((request.memory_mb or self._default_memory_mb) / self.BLOCK_MB), self._capacity_blocks
-        )
+        memory_mb: int = request.memory_mb or self._estimator.estimate_mb(request.directory, request.arguments)
+        # A command that takes more than there is runs alone.
+        blocks: int = min(math.ceil(memory_mb / self.BLOCK_MB), self._capacity_blocks)
         payload: CommandPayload = CommandPayload(
             session_id=uuid4().hex,
             arguments=request.arguments,
@@ -116,6 +122,7 @@ class CommandBoard:
         )
 
         def close_session(_: object) -> None:
+            self._estimator.learn(payload, session.outcome.peak_memory_mb)
             session.announce_cancellation()
             _ = self._sessions.pop(payload.session_id, None)
 
