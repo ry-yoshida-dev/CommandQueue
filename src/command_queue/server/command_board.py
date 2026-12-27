@@ -75,7 +75,11 @@ class CommandBoard:
         return not self._queue.list_jobs(JobQuery(states=self.UNFINISHED_STATES, limit=1))
 
     def start(self) -> None:
-        """Learn from earlier runs, drop the commands an earlier server left, as their clients submit them again, and start."""
+        """
+        Start running commands.
+
+        Commands an earlier server left unfinished are dropped, as their clients submit them again.
+        """
         for job in self._queue.list_jobs(JobQuery(states=frozenset({JobState.SUCCEEDED}))):
             if job.result is not None:
                 self._estimator.learn(

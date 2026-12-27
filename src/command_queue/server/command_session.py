@@ -88,7 +88,7 @@ class CommandSession:
         Parameters
         ----------
         memory_mb : int
-            Memory the command had declared.
+            Memory the command held in the queue.
         """
         with self._condition:
             _ = self._channel.send(

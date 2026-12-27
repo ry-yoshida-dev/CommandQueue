@@ -33,7 +33,7 @@ def test_nested_command_does_not_wait_for_its_own_memory(harness: QueueHarness) 
     assert result.stdout.strip() == "inner"
 
 
-def test_reports_memory_above_the_declared(harness: QueueHarness) -> None:
+def test_reports_memory_above_the_given(harness: QueueHarness) -> None:
     code: str = "import time; data = b'x' * (300 * 2**20); time.sleep(1.5)"
     result = harness.run("run", "--memory", "128M", "--", sys.executable, "-c", code)
     assert result.returncode == 0
