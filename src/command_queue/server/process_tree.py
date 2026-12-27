@@ -1,3 +1,4 @@
+import sys
 from contextlib import suppress
 from typing import ClassVar
 
@@ -41,7 +42,7 @@ class ProcessTree:
 
     def measure_memory_mb(self) -> int:
         """
-        Memory the processes hold now.
+        Memory the processes hold now or, on Windows, the most one of them ever held if that is more.
 
         Returns
         -------
@@ -49,10 +50,15 @@ class ProcessTree:
             Sum of their resident memory in MB; memory they share counts more than once.
         """
         total_bytes: int = 0
+        peak_bytes: int = 0
         for process in self._list_processes():
             with suppress(psutil.NoSuchProcess, psutil.AccessDenied):
-                total_bytes += process.memory_info().rss
-        return round(total_bytes / 2**20)
+                memory = process.memory_info()
+                total_bytes += memory.rss
+                # Other systems tell the client the peak once the command has ended.
+                if sys.platform == "win32":
+                    peak_bytes = max(peak_bytes, memory.peak_wset)
+        return round(max(total_bytes, peak_bytes) / 2**20)
 
     def terminate(self) -> None:
         """Ask the processes to end, and kill those that have not after a grace period."""
