@@ -1,0 +1,75 @@
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[project]
+name = "command-queue"
+version = "0.1.0"
+authors = [
+  { name = "Ryuto Yoshida" },
+]
+description = "Runs heavy commands of one machine in priority order within a shared memory limit."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.13"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "dictconfig-handler>=0.2.0",
+    "filelock>=3.13",
+    "omegaconf>=2.3",
+    "psutil>=6",
+    "pydantic>=2",
+    "python-queue[pydantic]>=0.0.1",
+]
+
+[project.scripts]
+command-queue = "command_queue.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/ry-yoshida-dev/CommandQueue"
+"Bug Tracker" = "https://github.com/ry-yoshida-dev/CommandQueue/issues"
+
+[dependency-groups]
+dev = ["pytest>=8", "mypy>=1.15", "basedpyright>=1.29", "ruff>=0.11", "types-psutil>=6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.mypy]
+strict = true
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "D", "ANN", "ISC001", "ISC002", "PGH003"]
+# Modules, packages and magic methods are described by the README files and their classes.
+ignore = ["D100", "D104", "D105"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D100", "D101", "D102", "D103", "D104"]
+
+[tool.uv]
+exclude-newer = "7 days"
+exclude-newer-package = { dataclass-initializer = false, dictconfig-handler = false, python-queue = false }
+
+[[tool.uv.index]]
+name = "ry-yoshida-dev"
+url = "https://ry-yoshida-dev.github.io/python-index/simple/"
+
+[tool.uv.sources]
+dictconfig-handler = { index = "ry-yoshida-dev" }
+python-queue = { index = "ry-yoshida-dev" }
