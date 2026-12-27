@@ -8,14 +8,14 @@ from ..home import Home
 from ..memory_size import MemorySize
 from ..protocol import (
     Cancelled,
+    CommandEndRecorded,
     CommandList,
-    Done,
-    Finished,
     ListRequest,
     MessageChannel,
     ProcessReport,
     Rejected,
     Request,
+    RequestCompleted,
     Response,
     ResponseEnvelope,
     RunRequest,
@@ -121,7 +121,7 @@ class QueueClient:
         Parameters
         ----------
         request : Request
-            Request answered with ``Done``.
+            Request answered with ``RequestCompleted``.
 
         Raises
         ------
@@ -172,7 +172,7 @@ class QueueClient:
                     return response
                 case Cancelled() | None:
                     return response
-                case Finished() | Rejected() | Done() | CommandList():
+                case CommandEndRecorded() | Rejected() | RequestCompleted() | CommandList():
                     raise RequestRejectedError(f"Unexpected answer of the server: {response.kind}.")
 
     def _run_started(self, request: RunRequest, job_id: str, channel: MessageChannel) -> int:
@@ -189,7 +189,11 @@ class QueueClient:
             response: Response | None = self._receive(channel)
             # Without --memory, the next run of the command is expected to take what this one did.
             is_memory_given: bool = request.memory_mb is not None
-            if is_memory_given and isinstance(response, Finished) and response.peak_memory_mb > response.memory_mb:
+            if (
+                is_memory_given
+                and isinstance(response, CommandEndRecorded)
+                and response.peak_memory_mb > response.memory_mb
+            ):
                 self._notify(
                     f"the command took {MemorySize(response.peak_memory_mb)}, more than the "
                     + f"{MemorySize(response.memory_mb)} given with --memory."
@@ -204,7 +208,7 @@ class QueueClient:
             return None
 
     def _expect_done(self, channel: MessageChannel) -> None:
-        if not isinstance(self._receive(channel), Done):
+        if not isinstance(self._receive(channel), RequestCompleted):
             raise RequestRejectedError("The server did not answer.")
 
     @staticmethod

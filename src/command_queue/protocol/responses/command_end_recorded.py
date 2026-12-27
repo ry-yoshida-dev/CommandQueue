@@ -3,7 +3,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 
-class Finished(BaseModel):
+class CommandEndRecorded(BaseModel):
     """The server took note of the end of the command."""
 
     kind: Literal["finished"] = "finished"

@@ -1,11 +1,20 @@
 from .cancelled import Cancelled
+from .command_end_recorded import CommandEndRecorded
 from .command_list import CommandList
-from .done import Done
-from .finished import Finished
 from .rejected import Rejected
+from .request_completed import RequestCompleted
 from .started import Started
 from .waiting import Waiting
 
-type Response = Waiting | Started | Finished | Cancelled | Rejected | Done | CommandList
+type Response = Waiting | Started | CommandEndRecorded | Cancelled | Rejected | RequestCompleted | CommandList
 
-__all__ = ["Cancelled", "CommandList", "Done", "Finished", "Rejected", "Response", "Started", "Waiting"]
+__all__ = [
+    "Cancelled",
+    "CommandList",
+    "RequestCompleted",
+    "CommandEndRecorded",
+    "Rejected",
+    "Response",
+    "Started",
+    "Waiting",
+]

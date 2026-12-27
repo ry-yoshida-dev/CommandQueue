@@ -3,7 +3,7 @@ from threading import Condition
 
 import psutil
 
-from ..protocol import Cancelled, Finished, MessageChannel, ProcessReport, ResponseEnvelope, Started, Waiting
+from ..protocol import Cancelled, CommandEndRecorded, MessageChannel, ProcessReport, ResponseEnvelope, Started, Waiting
 from .command_outcome import CommandOutcome
 from .process_tree import ProcessTree
 
@@ -92,7 +92,7 @@ class CommandSession:
         """
         with self._condition:
             _ = self._channel.send(
-                ResponseEnvelope(response=Finished(peak_memory_mb=self._peak_memory_mb, memory_mb=memory_mb))
+                ResponseEnvelope(response=CommandEndRecorded(peak_memory_mb=self._peak_memory_mb, memory_mb=memory_mb))
             )
 
     def record(self, report: ProcessReport) -> None:

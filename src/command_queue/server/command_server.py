@@ -15,13 +15,13 @@ from python_queue import SqliteJobStore
 from ..home import Home
 from ..protocol import (
     CancelRequest,
-    Done,
     ListRequest,
     MessageChannel,
     PrioritizeRequest,
     ProcessReport,
     Rejected,
     Request,
+    RequestCompleted,
     RequestEnvelope,
     Response,
     ResponseEnvelope,
@@ -154,17 +154,17 @@ class CommandServer:
                 except LookupError as error:
                     self._answer(channel, Rejected(message=str(error)))
                     return
-                self._answer(channel, Done())
+                self._answer(channel, RequestCompleted())
             case PrioritizeRequest():
                 try:
                     board.prioritize(request.job_id_prefix, request.priority)
                 except LookupError as error:
                     self._answer(channel, Rejected(message=str(error)))
                     return
-                self._answer(channel, Done())
+                self._answer(channel, RequestCompleted())
             case StopRequest():
                 if board.is_idle:
-                    self._answer(channel, Done())
+                    self._answer(channel, RequestCompleted())
                     self._stop_event.set()
                 else:
                     self._answer(channel, Rejected(message="Commands wait or run; try again once they ended."))
