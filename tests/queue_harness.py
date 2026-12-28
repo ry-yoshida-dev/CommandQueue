@@ -88,9 +88,9 @@ class QueueHarness:
                     continue
         for process in self._processes:
             _ = process.communicate(timeout=self.TIMEOUT_SECONDS)
-        self.wait_until(self._try_stop)
-        # Windows cannot delete the directory while the server still has its files open.
-        self.wait_until(lambda: not self.home.address_path.exists())
+        # Asked again until the address is gone: a server that a client launched late may replace the stopped one.
+        # Windows cannot delete the directory while a server still has its files open.
+        self.wait_until(lambda: self._try_stop() and not self.home.address_path.exists())
 
     def _try_stop(self) -> bool:
         try:
