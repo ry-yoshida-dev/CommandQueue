@@ -55,6 +55,8 @@ def test_settings_file_may_be_empty(tmp_path: Path) -> None:
         ["run", "--memory", "2", "--", "ls"],
         ["run", "--priority", "highest", "--", "ls"],
         ["list", "--finished", "-1"],
+        ["cancel", ""],
+        ["prioritize", "", "first"],
         [],
     ],
 )

@@ -101,6 +101,12 @@ class Application:
             raise argparse.ArgumentTypeError(f"expected a whole number, got {text!r}")
         return int(text)
 
+    @staticmethod
+    def _parse_id(text: str) -> str:
+        if not text:
+            raise argparse.ArgumentTypeError("expected an ID, got nothing")
+        return text
+
     def _build_parser(self) -> argparse.ArgumentParser:
         parser: argparse.ArgumentParser = argparse.ArgumentParser(
             prog="command-queue",
@@ -139,12 +145,12 @@ class Application:
         cancel: argparse.ArgumentParser = actions.add_parser(
             Action.CANCEL.value, help="drop a waiting command or end a running one"
         )
-        _ = cancel.add_argument("id", help="ID, or the start of it, from 'list'")
+        _ = cancel.add_argument("id", type=self._parse_id, help="ID, or the start of it, from 'list'")
 
         prioritize: argparse.ArgumentParser = actions.add_parser(
             Action.PRIORITIZE.value, help="change the priority of a waiting command"
         )
-        _ = prioritize.add_argument("id", help="ID, or the start of it, from 'list'")
+        _ = prioritize.add_argument("id", type=self._parse_id, help="ID, or the start of it, from 'list'")
         _ = prioritize.add_argument("priority", type=Priority, help=priorities)
 
         _ = actions.add_parser(Action.STOP.value, help="end the server, e.g. to read changed settings")
