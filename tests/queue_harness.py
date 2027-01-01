@@ -24,14 +24,17 @@ class QueueHarness:
         self.client: QueueClient = QueueClient(self.home)
         self._processes: list[subprocess.Popen[str]] = []
 
-    def launch(self, *arguments: str) -> subprocess.Popen[str]:
+    def build_environment(self) -> dict[str, str]:
         environment: dict[str, str] = {**os.environ, Home.ENVIRONMENT_VARIABLE: str(self.home.directory)}
         # The tests may themselves run as a command of the queue of this machine.
         _ = environment.pop("COMMAND_QUEUE_JOB_ID", None)
+        return environment
+
+    def launch(self, *arguments: str) -> subprocess.Popen[str]:
         process: subprocess.Popen[str] = subprocess.Popen(
             [sys.executable, "-m", "command_queue", *arguments],
             cwd=self.directory,
-            env=environment,
+            env=self.build_environment(),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

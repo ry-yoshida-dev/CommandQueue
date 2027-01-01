@@ -47,7 +47,17 @@ def test_settings_file_may_be_empty(tmp_path: Path) -> None:
     assert Settings.load(path) == Settings.load(tmp_path / "missing.yaml")
 
 
-@pytest.mark.parametrize("arguments", [["run"], ["list", "--", "ls"], ["run", "--memory", "2", "--", "ls"], []])
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        ["run"],
+        ["list", "--", "ls"],
+        ["run", "--memory", "2", "--", "ls"],
+        ["run", "--priority", "highest", "--", "ls"],
+        ["list", "--finished", "-1"],
+        [],
+    ],
+)
 def test_wrong_usage_is_refused(arguments: list[str], tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as error:
         _ = Application(Home(tmp_path)).run(arguments)
@@ -74,3 +84,28 @@ def test_table_shows_state_and_memory() -> None:
     assert text.splitlines()[-1].split("  ")[0] == "01234567"
     for part in ("exit 1", "last", "2.0G", "512M", "Project", "pytest -k 'a b'"):
         assert part in text
+
+
+def test_settings_file_must_hold_a_mapping(tmp_path: Path) -> None:
+    path: Path = tmp_path / "config.yaml"
+    _ = path.write_text("- 1\n")
+    with pytest.raises(TypeError, match="must hold a mapping"):
+        _ = Settings.load(path)
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["memory_capacity_mb", "default_memory_mb", "max_running_commands", "retention_days", "idle_shutdown_seconds"],
+)
+def test_settings_refuse_limits_below_one(name: str, tmp_path: Path) -> None:
+    path: Path = tmp_path / "config.yaml"
+    _ = path.write_text(f"{name}: 1\n")
+    _ = Settings.load(path)
+    _ = path.write_text(f"{name}: 0\n")
+    with pytest.raises(ValueError, match=f"{name} must be at least 1"):
+        _ = Settings.load(path)
+
+
+@pytest.mark.parametrize(("megabytes", "text"), [(1, "1M"), (1023, "1023M"), (1024, "1.0G"), (1536, "1.5G")])
+def test_memory_size_is_written_in_the_unit_that_reads_best(megabytes: int, text: str) -> None:
+    assert str(MemorySize(megabytes)) == text
