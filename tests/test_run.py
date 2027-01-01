@@ -39,7 +39,7 @@ def test_reports_memory_above_the_given(harness: QueueHarness) -> None:
     assert result.returncode == 0
     assert "given with --memory" in result.stderr
     peak: int | None = harness.list_commands()[0].peak_memory_mb
-    assert peak is not None and peak >= 300
+    assert peak is not None and 300 <= peak < 1000
 
 
 def test_expects_the_memory_of_earlier_runs(harness: QueueHarness) -> None:
